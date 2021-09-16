@@ -1,0 +1,427 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using System;
+using UnityEngine.Events;
+
+namespace su
+{
+
+    [System.Serializable] public class UnityEventInt : UnityEvent<int> { }
+    [Serializable] public class UnityEventFloat : UnityEvent<float> { }
+
+    [RequireComponent(typeof(RawImage))]
+    public class UIImageAnimation : MonoBehaviour
+    {
+        private RawImage ImgSource;
+        public List<Texture> Textures;
+
+        public bool AutoPlay;
+        public bool Loop;
+        public bool PlayForward = true;
+
+        [Range(1, 120)]
+        public float FrameRate = 25;
+
+        private int m_frameCount;
+        private int m_frameIndex;
+        private float m_duration;
+
+        private bool m_started = false;
+        private bool m_isPlaying = false;
+
+        [SerializeField]
+        public bool IsPlaying
+        {
+            get { return m_isPlaying; }
+        }
+
+        /// <summary>
+        /// Frame Count
+        /// </summary>
+        public int FrameCount
+        {
+            get { return m_frameCount; }
+        }
+
+        /// <summary>
+        /// Video Length (s)
+        /// </summary>
+        public float Duration
+        {
+            get { return m_duration; }
+        }
+
+        /// <summary>
+        /// Current Frame Index (Start at 1)
+        /// </summary>
+        public int Frame
+        {
+            get { return m_frameIndex + 1; }
+        }
+
+        /// <summary>
+        /// Current Position (0 ~ 1)
+        /// </summary>
+        public float Position
+        {
+            get
+            {
+                if (!m_started) return 0;
+
+                return (m_frameIndex + 1) * 1f / FrameCount;
+            }
+        }
+
+        /// <summary>
+        /// Current Video Time
+        /// </summary>
+        public float Time
+        {
+            get
+            {
+                if (!m_started) return 0;
+
+                float time = Position * Duration;
+                if (!PlayForward)
+                {
+                    return Duration - time;
+                }
+
+                return time;
+            }
+        }
+
+
+
+        #region Player Event
+
+        [SerializeField] private UnityEvent OnStartedEvent = new UnityEvent();
+        [SerializeField] private UnityEvent<int> OnFrameChangedEvent = new UnityEventInt();
+        [SerializeField] private UnityEvent<float> OnPositionChangedEvent = new UnityEventFloat();
+        [SerializeField] private UnityEvent<float> OnTimeChangedEvent = new UnityEventFloat();
+        [SerializeField] private UnityEvent OnPausedEvent = new UnityEvent();
+        [SerializeField] private UnityEvent OnStopedEvent = new UnityEvent();
+        [SerializeField] private UnityEvent OnEndReachedEvent = new UnityEvent();
+
+        #endregion
+
+        private float m_delta;  // 1 / FrameRate
+        private float m_timer;
+
+
+        #region Unity API
+
+        private void Awake()
+        {
+            ImgSource = this.GetComponent<RawImage>();
+
+            InitPlayer();
+        }
+
+        private void Start()
+        {
+            if (AutoPlay)
+            {
+                Play();
+            }
+        }
+
+        private void Update()
+        {
+            if (!m_isPlaying || FrameCount == 0) return;
+
+            m_timer += UnityEngine.Time.deltaTime;
+            if (m_timer >= m_delta)
+            {
+                m_timer = 0;
+                SetStatus(PlayerStatus.Playing);
+
+                if (PlayForward) m_frameIndex++;
+                else m_frameIndex--;
+
+                if (m_frameIndex < 0 || m_frameIndex >= FrameCount)
+                {
+                    if (Loop) Rewind();
+                    else Stop();
+                }
+                else
+                {
+                    Seek(m_frameIndex);
+                }
+
+
+            }
+        }
+
+        #endregion
+
+        #region Public
+
+        public void Play(bool forward = true)
+        {
+            m_isPlaying = true;
+            PlayForward = forward;
+
+            if (!m_started)
+            {
+                m_started = true;
+
+                if (forward) m_frameIndex = 0;
+                else m_frameIndex = FrameCount - 1;
+
+                SetStatus(PlayerStatus.Start);
+            }
+        }
+
+        public void Pause()
+        {
+            if (IsPlaying)
+            {
+                m_isPlaying = false;
+                SetStatus(PlayerStatus.Paused);
+            }
+        }
+
+        public void Stop(bool close = true)
+        {
+            m_isPlaying = false;
+
+            m_timer = 0;
+
+            m_started = false;
+            SetStatus(PlayerStatus.Stop);
+
+            this.gameObject.SetActive(close);
+        }
+
+        public void Rewind()
+        {
+            m_isPlaying = true;
+
+            if (PlayForward)
+            {
+                m_frameIndex = 0;
+                Seek(m_frameIndex);
+            }
+            else
+            {
+                m_frameIndex = FrameCount - 1;
+                Seek(m_frameIndex);
+            }
+
+
+        }
+
+        public void Resume()
+        {
+            m_isPlaying = true;
+        }
+
+        public void Seek(int frame)
+        {
+            if (frame < 0 || frame >= FrameCount) return;
+
+            m_frameIndex = frame;
+            ImgSource.texture = Textures[m_frameIndex];
+        }
+
+
+        #endregion
+
+        #region Event
+
+        #region Player Started Event
+
+        public void AddStartedEvent(UnityAction action)
+        {
+            OnStartedEvent.AddListener(action);
+        }
+
+        public void RemoveStartedEvent(UnityAction action)
+        {
+            OnStartedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllStartedEvent()
+        {
+            OnStartedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Player Frame Changed Event
+
+        public void AddFrameChangedEvent(UnityAction<int> action)
+        {
+            OnFrameChangedEvent.AddListener(action);
+        }
+
+        public void RemoveFrameChangedEvent(UnityAction<int> action)
+        {
+            OnFrameChangedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllFrameChangedEvent()
+        {
+            OnFrameChangedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Player Position Changed Event
+
+        public void AddPositionChangedEvent(UnityAction<float> action)
+        {
+            OnPositionChangedEvent.AddListener(action);
+        }
+
+        public void RemovePositionChangedEvent(UnityAction<float> action)
+        {
+            OnPositionChangedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllPositionChangedEvent()
+        {
+            OnPositionChangedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Player Time Changed Event
+
+        public void AddTimeChangedEvent(UnityAction<float> action)
+        {
+            OnTimeChangedEvent.AddListener(action);
+        }
+
+        public void RemoveTimeChangedEvent(UnityAction<float> action)
+        {
+            OnTimeChangedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllTimeChangedEvent()
+        {
+            OnTimeChangedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Player Pause Event
+
+        public void AddPauseEvent(UnityAction action)
+        {
+            OnPausedEvent.AddListener(action);
+        }
+
+        public void RemovePauseEvent(UnityAction action)
+        {
+            OnPausedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllPauseEvent(UnityAction action)
+        {
+            OnPausedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Player Stoped Event
+
+        public void AddStopedEvent(UnityAction action)
+        {
+            OnStopedEvent.AddListener(action);
+        }
+
+        public void RemoveStopedEvent(UnityAction action)
+        {
+            OnStopedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllStopedEvent(UnityAction action)
+        {
+            OnStopedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        #region Player End Reached Event
+
+        public void AddEndReachedEvent(UnityAction action)
+        {
+            OnEndReachedEvent.AddListener(action);
+        }
+
+        public void RemoveEndReachedEvent(UnityAction action)
+        {
+            OnEndReachedEvent.RemoveListener(action);
+        }
+
+        public void RemoveAllEndReachedEvent(UnityAction action)
+        {
+            OnEndReachedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        public void RemoveAllEvents()
+        {
+            OnStartedEvent.RemoveAllListeners();
+            OnFrameChangedEvent.RemoveAllListeners();
+            OnPositionChangedEvent.RemoveAllListeners();
+            OnTimeChangedEvent.RemoveAllListeners();
+            OnPausedEvent.RemoveAllListeners();
+            OnStopedEvent.RemoveAllListeners();
+            OnEndReachedEvent.RemoveAllListeners();
+        }
+
+        #endregion
+
+        private void InitPlayer()
+        {
+            m_frameCount = Textures.Count;
+            m_duration = m_frameCount / FrameRate;
+            m_delta = 1f / FrameRate;
+
+            m_started = false; 
+            m_isPlaying = false;
+        }
+
+        private void SetStatus(PlayerStatus status)
+        {
+            switch (status)
+            {
+                case PlayerStatus.Start:
+                    OnStartedEvent?.Invoke();
+                    break;
+                case PlayerStatus.Playing:
+                    OnTimeChangedEvent?.Invoke(Time);
+                    OnPositionChangedEvent?.Invoke(Position);
+                    OnFrameChangedEvent?.Invoke(Frame);
+                    break;
+                case PlayerStatus.Paused:
+                    OnPausedEvent?.Invoke();
+                    break;
+                case PlayerStatus.Stop:
+                    OnStopedEvent?.Invoke();
+                    break;
+                case PlayerStatus.EndReached:
+                    OnEndReachedEvent?.Invoke();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+
+        private enum PlayerStatus
+        {
+            Start,
+            Playing,
+            Paused,
+            Stop,
+            EndReached
+        }
+    }
+}
