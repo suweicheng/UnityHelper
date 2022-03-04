@@ -1,0 +1,15 @@
+{
+    "name": "su.editor",
+    "references": [
+        "GUID:39fe778098475b94ea45ac6e6e5851c3"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

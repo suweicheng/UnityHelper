@@ -12,8 +12,6 @@ namespace su
         private Dictionary<ITimer, float> m_timers = new Dictionary<ITimer, float>();
         private List<ITimer> m_tmpTimers = new List<ITimer>();
 
-        private bool m_play = true;
-
         #region Unity API
 
         private void Update()
@@ -60,12 +58,21 @@ namespace su
 
         #endregion
 
-
         #region Public
 
         public static TimerSequence Sequence()
         {
             return new TimerSequence();
+        }
+
+        public ITimer Add(ITimer timer)
+        {
+            lock (m_staticSyncRoot)
+            {
+                m_timers.Add(timer, timer.Delay + Time.time);
+            }
+
+            return timer;
         }
 
         /// <summary>
@@ -114,8 +121,27 @@ namespace su
             }
         }
 
-        #endregion
+        public void Kill(ITimer timer)
+        {
+            lock (m_staticSyncRoot)
+            {
+                if (m_timers.ContainsKey(timer))
+                {
+                    m_timers.Remove(timer);
+                }
 
+            }
+        }
+
+        public void KillAll()
+        {
+            lock (m_staticSyncRoot)
+            {
+                m_timers.Clear();
+            }
+        }
+
+        #endregion
 
         public class Timer : ITimer
         {

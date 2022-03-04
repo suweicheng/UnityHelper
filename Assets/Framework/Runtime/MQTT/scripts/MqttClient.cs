@@ -107,7 +107,7 @@ namespace uPLibrary.Networking.M2Mqtt
         public delegate void MqttMsgDisconnectEventHandler(object sender, EventArgs e);       
 
         // CA certificate
-        private X509Certificate caCert;
+        private X509Certificate caCert = null;
 
         // broker hostname, ip address and port
         private string brokerHostName;

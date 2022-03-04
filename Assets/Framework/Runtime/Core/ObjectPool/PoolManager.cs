@@ -17,6 +17,8 @@ namespace su
         {
             base.Awake();
 
+            if (null == Pools) Pools = new List<Pool>();
+
             foreach (var item in Pools)
             {
                 if(null != item) Create(item);

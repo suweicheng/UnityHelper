@@ -16,7 +16,7 @@ namespace su
         {
             if (!m_mapEvents.ContainsKey(key))
             {
-                m_mapEvents.Add(key, callback);
+                m_mapEvents.Add(key, null);
             }
 
             Delegate @delegate = m_mapEvents[key];
@@ -72,52 +72,52 @@ namespace su
 
         }
 
-        public static void AddListener(string key, Action<object> callback)
+        public static void AddListener<T>(string key, Action<T> callback)
         {
             OnAddListenerBefore(key, callback);
 
-            m_mapEvents[key] = (Action<object>)m_mapEvents[key] + callback;
+            m_mapEvents[key] = (Action<T>)m_mapEvents[key] + callback;
         }
 
-        public static void RemoveListener(string key, Action<object> callback)
+        public static void RemoveListener<T>(string key, Action<T> callback)
         {
             if (IsExist(key, callback))
             {
-                m_mapEvents[key] = (Action<object>)m_mapEvents[key] - callback;
+                m_mapEvents[key] = (Action<T>)m_mapEvents[key] - callback;
             }
 
             OnRemoveListenerAfter(key);
         }
 
-        public static void AddListener(string key, Action<object, object> callback)
+        public static void AddListener<T, T1>(string key, Action<T, T1> callback)
         {
             OnAddListenerBefore(key, callback);
 
-            m_mapEvents[key] = (Action<object, object>)m_mapEvents[key] + callback;
+            m_mapEvents[key] = (Action<T, T1>)m_mapEvents[key] + callback;
         }
 
-        public static void RemoveListener(string key, Action<object, object> callback)
+        public static void RemoveListener<T, T1>(string key, Action<T, T1> callback)
         {
             if (IsExist(key, callback))
             {
-                m_mapEvents[key] = (Action<object, object>)m_mapEvents[key] - callback;
+                m_mapEvents[key] = (Action<T, T1>)m_mapEvents[key] - callback;
             }
 
             OnRemoveListenerAfter(key);
         }
 
-        public static void AddListener(string key, Action<object, object, object> callback)
+        public static void AddListener<T, T1, T2>(string key, Action<T, T1, T2> callback)
         {
             OnAddListenerBefore(key, callback);
 
-            m_mapEvents[key] = (Action<object, object, object>)m_mapEvents[key] + callback;
+            m_mapEvents[key] = (Action<T, T1, T2>)m_mapEvents[key] + callback;
         }
 
-        public static void RemoveListener(string key, Action<object, object, object> callback)
+        public static void RemoveListener<T, T1, T2>(string key, Action<T, T1, T2> callback)
         {
             if (IsExist(key, callback))
             {
-                m_mapEvents[key] = (Action<object, object, object>)m_mapEvents[key] - callback;
+                m_mapEvents[key] = (Action<T, T1, T2>)m_mapEvents[key] - callback;
             }
 
             OnRemoveListenerAfter(key);
@@ -137,6 +137,36 @@ namespace su
                 callback?.Invoke();
             }
         }
-    
+
+        public static void Broadcast<T>(string key, T obj)
+        {
+            if (m_mapEvents.ContainsKey(key))
+            {
+                Action<T> callback = (Action<T>)m_mapEvents[key];
+
+                callback?.Invoke(obj);
+            }
+        }
+
+        public static void Broadcast<T, T1>(string key, T obj, T1 obj1)
+        {
+            if (m_mapEvents.ContainsKey(key))
+            {
+                Action<T, T1> callback = (Action<T, T1>)m_mapEvents[key];
+
+                callback?.Invoke(obj, obj1);
+            }
+        }
+
+        public static void Broadcast<T, T1, T2>(string key, T obj, T1 obj1, T2 obj2)
+        {
+            if (m_mapEvents.ContainsKey(key))
+            {
+                Action<T, T1, T2> callback = (Action<T, T1, T2>)m_mapEvents[key];
+
+                callback?.Invoke(obj, obj1, obj2);
+            }
+        }
+
     }
 }

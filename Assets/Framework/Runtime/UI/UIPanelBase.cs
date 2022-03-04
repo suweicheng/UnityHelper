@@ -4,11 +4,18 @@ using UnityEngine;
 
 namespace su
 {
+    /// <summary>
+    /// OnAwake
+    /// OnInitUI
+    /// RegisterUIEvent
+    /// OnStart
+    /// OnRelease
+    /// </summary>
     public abstract class UIPanelBase : UIBase, IPanelBase
     {
         public abstract string Name { get; }
 
-        public abstract float OnShow(object data1 = null, object data2 = null);
+        public abstract void OnShow(object data1 = null, object data2 = null);
 
         public abstract float OnClose();
 
@@ -22,6 +29,16 @@ namespace su
 
         }
 
+        protected override void InitUI()
+        {
+
+        }
+
+        protected override void RegisterUIEvents()
+        {
+
+        }
+
         protected override void OnRelease()
         {
 
@@ -30,12 +47,5 @@ namespace su
 
     }
 
-    public interface IPanelBase
-    {
-        string Name { get; }
 
-        float OnShow(object data1, object data2);
-
-        float OnClose();
-    }
 }

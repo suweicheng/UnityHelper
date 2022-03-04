@@ -8,8 +8,7 @@ using UnityEngine.Events;
 namespace su
 {
 
-    [System.Serializable] public class UnityEventInt : UnityEvent<int> { }
-    [Serializable] public class UnityEventFloat : UnityEvent<float> { }
+
 
     [RequireComponent(typeof(RawImage))]
     public class UIImageAnimation : MonoBehaviour
@@ -22,14 +21,28 @@ namespace su
         public bool PlayForward = true;
 
         [Range(1, 120)]
-        public float FrameRate = 25;
+        [SerializeField]
+        private int m_FrameRate = 25;
+        public int FrameRate
+        {
+            get { return m_FrameRate; }
+            set
+            {
+                m_FrameRate = value;
+
+                m_duration = m_frameCount * 1f / FrameRate;
+                m_delta = 1f / FrameRate;
+            }
+        }
 
         private int m_frameCount;
         private int m_frameIndex;
         private float m_duration;
 
-        private bool m_started = false;
+        private bool m_started = false;     //开始播放,
         private bool m_isPlaying = false;
+
+        private bool m_initialized = false;
 
         [SerializeField]
         public bool IsPlaying
@@ -68,9 +81,9 @@ namespace su
         {
             get
             {
-                if (!m_started) return 0;
+                //if (!m_started) return 0;
 
-                return (m_frameIndex + 1) * 1f / FrameCount;
+                return Frame * 1f / FrameCount;
             }
         }
 
@@ -81,7 +94,7 @@ namespace su
         {
             get
             {
-                if (!m_started) return 0;
+                //if (!m_started) return 0;
 
                 float time = Position * Duration;
                 if (!PlayForward)
@@ -93,30 +106,34 @@ namespace su
             }
         }
 
-
-
         #region Player Event
 
+        [Serializable] public class StartEvent : UnityEvent { }
+        [Serializable] public class FrameChangeEvent : UnityEvent<int> { }
+        [Serializable] public class PositionChangeEvent : UnityEvent<float> { }
+        [Serializable] public class TimeChangeEvent : UnityEvent<float> { }
+        [Serializable] public class PauseEvent : UnityEvent<UIImageAnimation> { }
+        [Serializable] public class StopEvent : UnityEvent { }
+        [Serializable] public class EndReachedEvent : UnityEvent { }
+
+
         [SerializeField] private UnityEvent OnStartedEvent = new UnityEvent();
-        [SerializeField] private UnityEvent<int> OnFrameChangedEvent = new UnityEventInt();
-        [SerializeField] private UnityEvent<float> OnPositionChangedEvent = new UnityEventFloat();
-        [SerializeField] private UnityEvent<float> OnTimeChangedEvent = new UnityEventFloat();
-        [SerializeField] private UnityEvent OnPausedEvent = new UnityEvent();
-        [SerializeField] private UnityEvent OnStopedEvent = new UnityEvent();
-        [SerializeField] private UnityEvent OnEndReachedEvent = new UnityEvent();
+        [SerializeField] private FrameChangeEvent OnFrameChangedEvent = new FrameChangeEvent();
+        [SerializeField] private PositionChangeEvent OnPositionChangedEvent = new PositionChangeEvent();
+        [SerializeField] private TimeChangeEvent OnTimeChangedEvent = new TimeChangeEvent();
+        [SerializeField] private PauseEvent OnPausedEvent = new PauseEvent();
+        [SerializeField] private StopEvent OnStopedEvent = new StopEvent();
+        [SerializeField] private EndReachedEvent OnEndReachedEvent = new EndReachedEvent();
 
         #endregion
 
         private float m_delta;  // 1 / FrameRate
         private float m_timer;
 
-
         #region Unity API
 
         private void Awake()
         {
-            ImgSource = this.GetComponent<RawImage>();
-
             InitPlayer();
         }
 
@@ -136,7 +153,6 @@ namespace su
             if (m_timer >= m_delta)
             {
                 m_timer = 0;
-                SetStatus(PlayerStatus.Playing);
 
                 if (PlayForward) m_frameIndex++;
                 else m_frameIndex--;
@@ -144,13 +160,12 @@ namespace su
                 if (m_frameIndex < 0 || m_frameIndex >= FrameCount)
                 {
                     if (Loop) Rewind();
-                    else Stop();
+                    else End();
                 }
                 else
                 {
                     Seek(m_frameIndex);
                 }
-
 
             }
         }
@@ -159,20 +174,31 @@ namespace su
 
         #region Public
 
-        public void Play(bool forward = true)
+        public void Play(bool? forward = null)
         {
-            m_isPlaying = true;
-            PlayForward = forward;
+            PlayForward = forward ?? PlayForward;
+
+            if (!m_initialized)
+            {
+                InitPlayer();
+            }
 
             if (!m_started)
             {
                 m_started = true;
 
-                if (forward) m_frameIndex = 0;
+                if (PlayForward) m_frameIndex = 0;
                 else m_frameIndex = FrameCount - 1;
 
                 SetStatus(PlayerStatus.Start);
+
+                Seek(m_frameIndex);
             }
+
+            this.gameObject.SetActive(true);
+
+            m_isPlaying = true;
+
         }
 
         public void Pause()
@@ -184,7 +210,7 @@ namespace su
             }
         }
 
-        public void Stop(bool close = true)
+        public void Stop(bool close = false)
         {
             m_isPlaying = false;
 
@@ -193,40 +219,68 @@ namespace su
             m_started = false;
             SetStatus(PlayerStatus.Stop);
 
-            this.gameObject.SetActive(close);
+            this.gameObject.SetActive(!close);
         }
 
         public void Rewind()
         {
-            m_isPlaying = true;
-
             if (PlayForward)
             {
                 m_frameIndex = 0;
-                Seek(m_frameIndex);
             }
             else
             {
                 m_frameIndex = FrameCount - 1;
-                Seek(m_frameIndex);
             }
 
+            Seek(m_frameIndex);
 
+            m_started = true;
+            m_isPlaying = true;
+
+            this.gameObject.SetActive(true);
         }
 
         public void Resume()
         {
+            m_started = true;
             m_isPlaying = true;
+
+            this.gameObject.SetActive(true);
         }
 
+        /// <summary>
+        /// frame [1, FrameCount]
+        /// </summary>
+        /// <param name="frame"></param>
         public void Seek(int frame)
         {
+            frame--;
             if (frame < 0 || frame >= FrameCount) return;
 
-            m_frameIndex = frame;
-            ImgSource.texture = Textures[m_frameIndex];
+            if (frame != m_frameIndex)
+            {
+                m_frameIndex = frame;
+                ImgSource.texture = Textures[m_frameIndex];
+
+                SetStatus(PlayerStatus.Playing);
+            }
+
         }
 
+        public void End(bool close = true)
+        {
+            m_isPlaying = false;
+
+            m_timer = 0;
+
+            m_started = false;
+
+            this.gameObject.SetActive(!close);
+
+            SetStatus(PlayerStatus.EndReached);
+
+        }
 
         #endregion
 
@@ -310,12 +364,12 @@ namespace su
 
         #region Player Pause Event
 
-        public void AddPauseEvent(UnityAction action)
+        public void AddPauseEvent(UnityAction<UIImageAnimation> action)
         {
             OnPausedEvent.AddListener(action);
         }
 
-        public void RemovePauseEvent(UnityAction action)
+        public void RemovePauseEvent(UnityAction<UIImageAnimation> action)
         {
             OnPausedEvent.RemoveListener(action);
         }
@@ -380,12 +434,16 @@ namespace su
 
         private void InitPlayer()
         {
+            if (null == ImgSource) ImgSource = this.GetComponent<RawImage>();
+
             m_frameCount = Textures.Count;
-            m_duration = m_frameCount / FrameRate;
+            m_duration = m_frameCount * 1f / FrameRate;
             m_delta = 1f / FrameRate;
 
-            m_started = false; 
+            m_started = false;
             m_isPlaying = false;
+
+            m_initialized = true;
         }
 
         private void SetStatus(PlayerStatus status)
@@ -401,7 +459,7 @@ namespace su
                     OnFrameChangedEvent?.Invoke(Frame);
                     break;
                 case PlayerStatus.Paused:
-                    OnPausedEvent?.Invoke();
+                    OnPausedEvent?.Invoke(this);
                     break;
                 case PlayerStatus.Stop:
                     OnStopedEvent?.Invoke();

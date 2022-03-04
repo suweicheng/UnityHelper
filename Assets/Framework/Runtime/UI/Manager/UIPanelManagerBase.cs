@@ -159,6 +159,8 @@ namespace su
         {
             panel.OnClose();
             ((Component)panel)?.gameObject?.SetActive(false);
+
+            if (panel == m_currentPanel) m_currentPanel = null;
         }
 
         /// <summary>
@@ -180,6 +182,7 @@ namespace su
 
             yield return new WaitForSeconds(delay);
             ((Component)panel)?.gameObject?.SetActive(false);
+            if (panel == m_currentPanel) m_currentPanel = null;
         }
 
         #endregion
