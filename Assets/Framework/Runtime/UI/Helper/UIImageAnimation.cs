@@ -71,7 +71,7 @@ namespace su
         /// </summary>
         public int Frame
         {
-            get { return m_frameIndex + 1; }
+            get { return m_frameIndex; }
         }
 
         /// <summary>
@@ -108,13 +108,13 @@ namespace su
 
         #region Player Event
 
-        [Serializable] public class StartEvent : UnityEvent { }
-        [Serializable] public class FrameChangeEvent : UnityEvent<int> { }
-        [Serializable] public class PositionChangeEvent : UnityEvent<float> { }
-        [Serializable] public class TimeChangeEvent : UnityEvent<float> { }
-        [Serializable] public class PauseEvent : UnityEvent<UIImageAnimation> { }
-        [Serializable] public class StopEvent : UnityEvent { }
-        [Serializable] public class EndReachedEvent : UnityEvent { }
+        [Serializable] private class StartEvent : UnityEvent { }
+        [Serializable] private class FrameChangeEvent : UnityEvent<int> { }
+        [Serializable] private class PositionChangeEvent : UnityEvent<float> { }
+        [Serializable] private class TimeChangeEvent : UnityEvent<float> { }
+        [Serializable] private class PauseEvent : UnityEvent<UIImageAnimation> { }
+        [Serializable] private class StopEvent : UnityEvent { }
+        [Serializable] private class EndReachedEvent : UnityEvent { }
 
 
         [SerializeField] private UnityEvent OnStartedEvent = new UnityEvent();
@@ -157,7 +157,7 @@ namespace su
                 if (PlayForward) m_frameIndex++;
                 else m_frameIndex--;
 
-                if (m_frameIndex < 0 || m_frameIndex >= FrameCount)
+                if (m_frameIndex <= 0 || m_frameIndex > FrameCount)
                 {
                     if (Loop) Rewind();
                     else End();
@@ -187,8 +187,8 @@ namespace su
             {
                 m_started = true;
 
-                if (PlayForward) m_frameIndex = 0;
-                else m_frameIndex = FrameCount - 1;
+                if (PlayForward) m_frameIndex = 1;
+                else m_frameIndex = FrameCount;
 
                 SetStatus(PlayerStatus.Start);
 
@@ -226,11 +226,11 @@ namespace su
         {
             if (PlayForward)
             {
-                m_frameIndex = 0;
+                m_frameIndex = 1;
             }
             else
             {
-                m_frameIndex = FrameCount - 1;
+                m_frameIndex = FrameCount;
             }
 
             Seek(m_frameIndex);
@@ -255,16 +255,12 @@ namespace su
         /// <param name="frame"></param>
         public void Seek(int frame)
         {
-            frame--;
-            if (frame < 0 || frame >= FrameCount) return;
+            if (frame <= 0 || frame > FrameCount) return;
 
-            if (frame != m_frameIndex)
-            {
-                m_frameIndex = frame;
-                ImgSource.texture = Textures[m_frameIndex];
+            m_frameIndex = frame;
+            ImgSource.texture = Textures[m_frameIndex - 1];
 
-                SetStatus(PlayerStatus.Playing);
-            }
+            SetStatus(PlayerStatus.Playing);
 
         }
 

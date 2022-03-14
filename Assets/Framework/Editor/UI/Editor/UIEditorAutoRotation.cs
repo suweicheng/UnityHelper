@@ -8,7 +8,7 @@ namespace su
 {
 
     [CanEditMultipleObjects]
-    [CustomEditor(typeof(UIAutoRotation))]
+    [CustomEditor(typeof(AutoRotation))]
     public class UIEditorAutoRotation : Editor
     {
         SerializedProperty m_speed;
@@ -29,7 +29,7 @@ namespace su
 
         public override void OnInspectorGUI()
         {
-            UIAutoRotation t = target as UIAutoRotation;
+            AutoRotation t = target as AutoRotation;
 
             EditorGUILayout.PropertyField(m_speed);
             EditorGUILayout.PropertyField(m_autoPlay);

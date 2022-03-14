@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace su
 {
-    public class UIAutoRotation : MonoBehaviour
+    public class AutoRotation : MonoBehaviour
     {
         public float Speed = 5;
 
@@ -14,7 +14,6 @@ namespace su
         [SerializeField]
         private bool m_isPlaying = true;
         public bool IsPlaying { get { return m_isPlaying; } }
-        
 
         #region Unity API
 
