@@ -10,13 +10,26 @@ namespace su
     {
         public Graphic NormalGraphic;
 
+        protected override void Awake()
+        {
+            onValueChanged.AddListener(isOn =>
+            {
+                targetGraphic.gameObject.SetActive(!isOn);
+                graphic.gameObject.SetActive(isOn);
+            });
+        }
+
         public override void OnPointerClick(PointerEventData eventData)
         {
             if (!IsActive() || !IsInteractable()) return;
 
             base.OnPointerClick(eventData);
 
-            targetGraphic.CrossFadeAlpha(isOn ? 0f : 1f, isOn ? .1f : 0f, true);
+            //graphic.CrossFadeAlpha(isOn ? 1f : 0f, isOn ? 0f : 0.1f, true);
+            //targetGraphic.CrossFadeAlpha(isOn ? 0f : 1f, isOn ? .1f : 0f, true);
+
+            //graphic.gameObject.SetActive(isOn);
+            //targetGraphic.gameObject.SetActive(!isOn);
         }
 
         public new void SetIsOnWithoutNotify(bool isOn)
@@ -26,12 +39,17 @@ namespace su
 
             base.SetIsOnWithoutNotify(isOn);
 
-            targetGraphic.CrossFadeAlpha(isOn ? 0f : 1f, isOn ? .1f : 0f, true);
+            //graphic.gameObject.SetActive(isOn);
+            //targetGraphic.gameObject.SetActive(!isOn);
+            //targetGraphic.CrossFadeAlpha(isOn ? 1f : 0f, isOn ? 0f : 0.1f, true);
+
+            //graphic.CrossFadeAlpha(isOn ? 0f : 1f, isOn ? .1f : 0f, true);
+            //targetGraphic.CrossFadeAlpha(isOn ? 1f : 0f, isOn ? 0f : 0.1f, true);
         }
 
-        protected override void DoStateTransition(SelectionState state, bool instant)
-        {
+        //protected override void DoStateTransition(SelectionState state, bool instant)
+        //{
 
-        }
+        //}
     }
 }

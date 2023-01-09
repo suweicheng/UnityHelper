@@ -7,14 +7,11 @@ using UnityEngine.Events;
 
 namespace su
 {
-
-
-
-    [RequireComponent(typeof(RawImage))]
+    [RequireComponent(typeof(Image))]
     public class UIImageAnimation : MonoBehaviour
     {
-        private RawImage ImgSource;
-        public List<Texture> Textures;
+        private Image ImgSource;
+        public List<Sprite> Textures;
 
         public bool AutoPlay;
         public bool Loop;
@@ -160,7 +157,7 @@ namespace su
                 if (m_frameIndex <= 0 || m_frameIndex > FrameCount)
                 {
                     if (Loop) Rewind();
-                    else End();
+                    else End(false);
                 }
                 else
                 {
@@ -258,7 +255,7 @@ namespace su
             if (frame <= 0 || frame > FrameCount) return;
 
             m_frameIndex = frame;
-            ImgSource.texture = Textures[m_frameIndex - 1];
+            ImgSource.sprite = Textures[m_frameIndex - 1];
 
             SetStatus(PlayerStatus.Playing);
 
@@ -430,7 +427,7 @@ namespace su
 
         private void InitPlayer()
         {
-            if (null == ImgSource) ImgSource = this.GetComponent<RawImage>();
+            if (null == ImgSource) ImgSource = this.GetComponent<Image>();
 
             m_frameCount = Textures.Count;
             m_duration = m_frameCount * 1f / FrameRate;

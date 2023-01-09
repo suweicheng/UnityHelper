@@ -64,9 +64,11 @@ namespace su
 
 		protected virtual void OnDestroy()
 		{
-			if (m_instance == this)
+			if (!m_dontDestroyOnLoad)
 			{
-				m_instance = default(T);
+				m_instance = null;
+
+				Destroy(this);
 			}
 		}
 

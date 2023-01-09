@@ -24,12 +24,14 @@ public class HttpServer : MonoSingleton<HttpServer>
 
         StartServer(Port);
 
-
     }
 
     private void Update()
     {
-
+        if (!httpListener.IsListening)
+        {
+            StartServer(Port);
+        }
     }
 
     protected override void OnDestroy()
@@ -50,10 +52,6 @@ public class HttpServer : MonoSingleton<HttpServer>
     private Dictionary<string, Func<string, ResponseMessage>> m_mapPostJsonCallback = new Dictionary<string, Func<string, ResponseMessage>>();
     private Dictionary<string, Func<PostFormData, ResponseMessage>> m_mapPostFormCallback = new Dictionary<string, Func<PostFormData, ResponseMessage>>();
 
-    public void AddListener(string url, Func<string> callback)
-    {
-        //m_mapPostJsonCallback[url] = callback;
-    }
 
     public void AddPostJsonCallback(string url, Func<string, ResponseMessage> callback)
     {
@@ -116,7 +114,7 @@ public class HttpServer : MonoSingleton<HttpServer>
 
             ResponseMessage msg = new ResponseMessage();
 
-            if (req.HttpMethod == "POST")
+            if (req.HttpMethod == HttpMethod.POST)
             {
                 string url = req.RawUrl.Split('?')[0].TrimEnd('/');
 
@@ -162,9 +160,9 @@ public class HttpServer : MonoSingleton<HttpServer>
 
                 }
             }
-            else if (req.HttpMethod == "GET")
+            else if (req.HttpMethod == HttpMethod.GET)
             {
-
+                //var callback = m_mapPostJsonCallback
             }
 
             //跨域
@@ -399,3 +397,8 @@ public class ContentType
     public static string multipart_form_data = "multipart/form-data";
 }
 
+public class HttpMethod
+{
+    public static string POST = "POST";
+    public static string GET = "GET";
+}

@@ -4,8 +4,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
 using System.Linq;
+using su;
 
-public class HttpManager : MonoBehaviour
+public class HttpManager : MonoSingleton<HttpManager>
 {
     public UnityWebRequest InitRequest(string url, string Method, Dictionary<string, string> headers = null)
     {
@@ -29,16 +30,33 @@ public class HttpManager : MonoBehaviour
         StartCoroutine(SendRequest(request, completed, error));
     }
 
-    public void Get(string url, Action<string> completed, Action<string> error)
+    public void Get(string url, Action<string> completed = null, Action<string> error = null)
     {
         UnityWebRequest request = InitRequest(url, "GET");
 
 
     }
 
-    public void Post()
+    public void Post(string url, Dictionary<string, string> parameter = null)
     {
 
+        WWWForm form = new WWWForm();
+        foreach (var item in parameter)
+        {
+            form.AddField(item.Key, item.Value);
+        }
+
+        var request = new UnityWebRequest
+        {
+            url = url,
+            method = "POST",
+            downloadHandler = new DownloadHandlerBuffer()
+        };
+
+        request.SetRequestHeader("X-Requested-With", "XmlHttpRequest");
+        request.SetRequestHeader("Content-Type", "application/json");
+
+        StartCoroutine(SendRequest(request));
     }
 
     public void Put()
@@ -51,7 +69,7 @@ public class HttpManager : MonoBehaviour
         
     }
 
-    private IEnumerator SendRequest(UnityWebRequest request, Action<string> completed, Action<string> error)
+    private IEnumerator SendRequest(UnityWebRequest request, Action<string> completed = null, Action<string> error = null)
     {
         yield return request.SendWebRequest();
 

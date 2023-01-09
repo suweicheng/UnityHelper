@@ -123,6 +123,14 @@ namespace su
             OnRemoveListenerAfter(key);
         }
 
+        public static void RemoveListeners(string key)
+        {
+            if (m_mapEvents.ContainsKey(key))
+            {
+                m_mapEvents.Remove(key);
+            }
+        }
+
         public static void RemoveAllListener()
         {
             m_mapEvents.Clear();

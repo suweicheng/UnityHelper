@@ -25,6 +25,13 @@ namespace su
             }
         }
 
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+
+            m_mapPools.Clear();
+        }
+
         #endregion
 
         public bool Create(string name, GameObject prefab, int capacity = 10, bool parentOnCache = true)
@@ -159,17 +166,23 @@ namespace su
 
         public GameObject Spawn()
         {
-            if (m_cacheQueue.Count == 0)
+            GameObject go = null;
+            while (m_cacheQueue.Count != 0)
             {
-                m_cacheQueue.Enqueue(Create());
+                go = m_cacheQueue.Dequeue();
+                if (null != go)
+                {
+                    break;
+                }
             }
 
-            var go = m_cacheQueue.Dequeue();
+            if (null == go) go = Create();
+
             m_actives.Add(go);
             go.SetActive(true);
+
             return go;
         }
-
 
         protected GameObject Create()
         {

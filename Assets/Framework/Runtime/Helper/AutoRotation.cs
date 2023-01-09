@@ -11,8 +11,8 @@ namespace su
         public Vector3 Orientation = Vector3.forward;
         public bool AutoPlay = true;
 
-        [SerializeField]
-        private bool m_isPlaying = true;
+        //[SerializeField]
+        private bool m_isPlaying = false;
         public bool IsPlaying { get { return m_isPlaying; } }
 
         #region Unity API
@@ -23,6 +23,8 @@ namespace su
             {
                 m_isPlaying = true;
             }
+
+            Orientation = Orientation.normalized;
         }
 
         private void FixedUpdate()
