@@ -13,7 +13,7 @@ namespace su
         public static string Encrypt(string stringToEncrypt, string sKey)
         {
             if (sKey.Length < 8) sKey = sKey.PadRight(8, '0');
-            else if (sKey.Length > 8) sKey.Substring(0, 8);
+            else if (sKey.Length > 8) sKey = sKey.Substring(0, 8);
 
             DESCryptoServiceProvider des = new DESCryptoServiceProvider();
             byte[] inputByteArray = Encoding.GetEncoding("UTF-8").GetBytes(stringToEncrypt);

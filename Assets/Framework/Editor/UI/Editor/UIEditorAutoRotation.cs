@@ -2,11 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
-using UnityEngine.UIElements;
 
-namespace su
+namespace su.editor
 {
-
     [CanEditMultipleObjects]
     [CustomEditor(typeof(AutoRotation))]
     public class UIEditorAutoRotation : Editor
@@ -31,9 +29,10 @@ namespace su
         {
             AutoRotation t = target as AutoRotation;
 
+
             EditorGUILayout.PropertyField(m_speed);
             EditorGUILayout.PropertyField(m_autoPlay);
-            EditorGUILayout.PropertyField(m_isPlaying);
+            //EditorGUILayout.PropertyField(m_isPlaying);
 
             EditorGUILayout.BeginHorizontal(); 
 
@@ -54,9 +53,19 @@ namespace su
                 t.Orientation = Vector3.forward;
             }
 
+            t.Orientation = t.Orientation.normalized;
+
             EditorGUILayout.EndHorizontal();
 
             serializedObject.ApplyModifiedProperties();
+
+            var isPlaying = t.IsPlaying;
+
+            if (GUILayout.Button(isPlaying ? "Stop" : "Play"))
+            {
+                if (isPlaying) t.Stop();
+                else t.Play(); 
+            }
 
         }
     }
