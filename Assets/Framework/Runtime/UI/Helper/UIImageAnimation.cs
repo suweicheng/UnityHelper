@@ -114,13 +114,13 @@ namespace su
         [Serializable] private class EndReachedEvent : UnityEvent { }
 
 
-        [SerializeField] private UnityEvent OnStartedEvent = new UnityEvent();
-        [SerializeField] private FrameChangeEvent OnFrameChangedEvent = new FrameChangeEvent();
+        [SerializeField] private UnityEvent OnStartedEvent                  = new UnityEvent();
+        [SerializeField] private FrameChangeEvent OnFrameChangedEvent       = new FrameChangeEvent();
         [SerializeField] private PositionChangeEvent OnPositionChangedEvent = new PositionChangeEvent();
-        [SerializeField] private TimeChangeEvent OnTimeChangedEvent = new TimeChangeEvent();
-        [SerializeField] private PauseEvent OnPausedEvent = new PauseEvent();
-        [SerializeField] private StopEvent OnStopedEvent = new StopEvent();
-        [SerializeField] private EndReachedEvent OnEndReachedEvent = new EndReachedEvent();
+        [SerializeField] private TimeChangeEvent OnTimeChangedEvent         = new TimeChangeEvent();
+        [SerializeField] private PauseEvent OnPausedEvent                   = new PauseEvent();
+        [SerializeField] private StopEvent OnStopedEvent                    = new StopEvent();
+        [SerializeField] private EndReachedEvent OnEndReachedEvent          = new EndReachedEvent();
 
         #endregion
 
