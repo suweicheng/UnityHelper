@@ -21,15 +21,15 @@ namespace su
 
             foreach (var item in Pools)
             {
-                if(null != item) Create(item);
+                if (null != item) Create(item);
             }
         }
 
         protected override void OnDestroy()
         {
-            base.OnDestroy();
-
             m_mapPools.Clear();
+
+            base.OnDestroy();
         }
 
         #endregion
@@ -72,8 +72,24 @@ namespace su
         public void DespawnAll(string name)
         {
             if (Contains(name))
-            { 
+            {
                 m_mapPools[name].DespawnAll();
+            }
+        }
+
+        public void Clear(string name)
+        {
+            if (Contains(name))
+            {
+                m_mapPools[name]?.Clear();
+            }
+        }
+
+        public void ClearAll()
+        {
+            foreach (var item in m_mapPools)
+            {
+                item.Value?.Clear();
             }
         }
 
