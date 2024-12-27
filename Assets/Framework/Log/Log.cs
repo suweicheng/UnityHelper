@@ -28,7 +28,7 @@ namespace su
         public static void Init()
         {
             var dirUrl = Application.persistentDataPath + "/Log";
-            logUrl = dirUrl + "/log_" + DateTime.Now.ToString("yyyy_MM_dd_HH_mm_ss") + ".txt";
+            logUrl = dirUrl + "/log_" + DateTime.Now.ToString("yyyy_MM_dd") + ".txt";
 
             if (!Directory.Exists(dirUrl))
             {
@@ -39,6 +39,8 @@ namespace su
             {
                 File.Create(logUrl).Dispose();
             }
+
+            Log("Start Application");
 
         }
 

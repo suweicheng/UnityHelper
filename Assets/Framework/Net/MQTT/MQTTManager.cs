@@ -42,6 +42,7 @@ namespace su
         private float m_timer = 0;
         private bool m_onConnect = false;
 
+        private object m_syncObjec = new object();
 
         #region Unity API
 
@@ -94,18 +95,22 @@ namespace su
         /// <param name="e"></param>
         private void MqttMsgPublishReceived(object sender, MqttMsgPublishEventArgs e)
         {
-            //Debug.Log(e.Topic + ":" + Encoding.UTF8.GetString(e.Message));
-
-            foreach (var item in m_mapMQTTCallback)
+            lock (m_syncObjec)
             {
-                if (Regex.IsMatch(e.Topic, item.Key))
+                //Debug.Log("【Received】:" + e.Topic);
+                //Debug.Log("【Received】:" + e.StrMessage);
+                
+                foreach (var item in m_mapMQTTCallback)
                 {
-                    foreach (var callback in m_mapMQTTCallback[item.Key])
+                    if (Regex.IsMatch(e.Topic, item.Key))
                     {
-                        m_callbackQueue.Enqueue(() =>
+                        foreach (var callback in m_mapMQTTCallback[item.Key])
                         {
-                            callback.Invoke(e);
-                        });
+                            m_callbackQueue.Enqueue(() =>
+                            {
+                                callback.Invoke(e);
+                            });
+                        }
                     }
                 }
             }
@@ -133,18 +138,21 @@ namespace su
 
         public void Connect()
         {
-            client = new MqttClient(IPAddress.Parse(IP).ToString(), Port, false, null);
-            string clientId = Guid.NewGuid().ToString();
+            lock (m_syncObjec)
+            {
+				client = new MqttClient(IPAddress.Parse(IP).ToString(), Port, false, null);
+				string clientId = Guid.NewGuid().ToString();
 
-            try
-            {
-                client.Connect(clientId, Username, Password);
-                client.MqttMsgPublishReceived += MqttMsgPublishReceived;
-            }
-            catch (Exception e)
-            {
-                Debug.Log(e.Message);
-            }
+				try
+				{
+					client.Connect(clientId, Username, Password);
+					client.MqttMsgPublishReceived += MqttMsgPublishReceived;
+				}
+				catch (Exception e)
+				{
+					Debug.Log(e.Message);
+				}
+			}
 
         }
 
@@ -191,67 +199,95 @@ namespace su
 
         public void Subscribe(string topic, QosLevel qosLevels)
         {
-            client.Subscribe(new string[] { topic }, new byte[] { (byte)qosLevels });
+            lock (m_syncObjec)
+            {
+                //Debug.Log("【Subscribe】: " + topic);
+
+                client.Subscribe(new string[] { topic }, new byte[] { (byte)qosLevels });
+            }
         }
 
         public void Subscribe(string[] topics, QosLevel qosLevels)
         {
-            int len = topics.Length;
-            byte[] qLevels = new byte[len];
-            for (int i = 0; i < qLevels.Length; i++)
+            lock (m_syncObjec)
             {
-                qLevels[i] = (byte)qosLevels;
-            }
+                int len = topics.Length;
+                byte[] qLevels = new byte[len];
+                for (int i = 0; i < qLevels.Length; i++)
+                {
+                    qLevels[i] = (byte)qosLevels;
+                }
 
-            client.Subscribe(topics, qLevels);
+                client.Subscribe(topics, qLevels);
+            }
         }
 
         public void Subscribe(string[] topics, QosLevel[] qosLevels)
         {
-            if (topics.Length != qosLevels.Length)
+            lock (m_syncObjec)
             {
-                Debug.LogError("topics and qos levels lists length don't match");
-            }
+                if (topics.Length != qosLevels.Length)
+                {
+                    Debug.LogError("topics and qos levels lists length don't match");
+                }
 
-            byte[] qLevels = new byte[topics.Length];
-            for (int i = 0; i < qLevels.Length; i++)
-            {
-                qLevels[i] = (byte)qosLevels[i];
-            }
+                byte[] qLevels = new byte[topics.Length];
+                for (int i = 0; i < qLevels.Length; i++)
+                {
+                    qLevels[i] = (byte)qosLevels[i];
+                }
 
-            client.Subscribe(topics, qLevels);
+                client.Subscribe(topics, qLevels);
+            }
         }
 
         public void Subscribe(Dictionary<string, QosLevel> topics)
         {
-            foreach (var item in topics)
+			lock (m_syncObjec)
             {
-                if (null != item.Key) Subscribe(item.Key, item.Value);
-            }
+				foreach (var item in topics)
+				{
+					if (null != item.Key) Subscribe(item.Key, item.Value);
+				}
+			}
         }
 
         public void Subscribe(string topic, QosLevel qosLevels, Action<MqttMsgPublishEventArgs> callback)
         {
-            Subscribe(topic, qosLevels);
+            lock (m_syncObjec)
+            {
+                Subscribe(topic, qosLevels);
 
-            RegisterCallback(topic, callback);
+                RegisterCallback(topic, callback);
+            }
         }
 
         public void Unsubscribe(string topic)
         {
-            client.Unsubscribe(new string[] { topic });
+			lock (m_syncObjec)
+            {
+                client.Unsubscribe(new string[] { topic });
+               
+            }
         }
 
         public void Unsubscribe(string[] topics)
         {
-            client.Unsubscribe(topics);
+            lock (m_syncObjec)
+            {
+                //Debug.Log("【Unsubscribe】:" + topic);
+                client.Unsubscribe(topics);
+            }
         }
 
         public void Unsubscribe(string topic, Action<MqttMsgPublishEventArgs> callback)
         {
-            Unsubscribe(topic);
+			lock (m_syncObjec)
+            {
+				Unsubscribe(topic);
 
-            RemoveCallback(topic, callback);
+				RemoveCallback(topic, callback);
+			}
 
         } 
 
@@ -262,16 +298,19 @@ namespace su
         /// <param name="callback"></param>
         public void RegisterCallback(string topic, Action<MqttMsgPublishEventArgs> callback)
         {
-            var key = ConvertTopic(topic);
-
-            if (!m_mapMQTTCallback.ContainsKey(key))
+            lock (m_syncObjec)
             {
-                m_mapMQTTCallback.Add(key, new List<Action<MqttMsgPublishEventArgs>>() { });
-            }
+                var key = ConvertTopic(topic);
 
-            if (!m_mapMQTTCallback[key].Exists(c => c == callback))
-            {
-                m_mapMQTTCallback[key].Add(callback);
+                if (!m_mapMQTTCallback.ContainsKey(key))
+                {
+                    m_mapMQTTCallback.Add(key, new List<Action<MqttMsgPublishEventArgs>>() { });
+                }
+
+                if (!m_mapMQTTCallback[key].Exists(c => c == callback))
+                {
+                    m_mapMQTTCallback[key].Add(callback);
+                }
             }
 
         }
@@ -283,11 +322,15 @@ namespace su
         /// <param name="callback"></param>
         public void RemoveCallback(string topic, Action<MqttMsgPublishEventArgs> callback)
         {
-            var key = ConvertTopic(topic);
-
-            if (m_mapMQTTCallback.ContainsKey(key))
+            lock (m_syncObjec)
             {
-                if (m_mapMQTTCallback[key].Contains(callback))
+                var key = ConvertTopic(topic);
+                if (!m_mapMQTTCallback.ContainsKey(key))
+                {
+                    return;
+                }
+
+                if (!m_mapMQTTCallback[key].Exists(c => c == callback))
                 {
                     m_mapMQTTCallback[key].Remove(callback);
                 }
@@ -296,34 +339,43 @@ namespace su
 
         public void RegisterCallback(Dictionary<string, Action<MqttMsgPublishEventArgs>> callbacks)
         {
-            foreach (var item in callbacks)
+            lock (m_syncObjec)
             {
-                var topic = item.Key;
-                var callback = item.Value;
+				foreach (var item in callbacks)
+				{
+					var topic = item.Key;
+					var callback = item.Value;
 
-                RegisterCallback(topic, callback);
-            }
+					RegisterCallback(topic, callback);
+				}
+			}
         }
 
         public void RemoveCallback(Dictionary<string, Action<MqttMsgPublishEventArgs>> callbacks)
         {
-            foreach (var item in callbacks)
+            lock (m_syncObjec)
             {
-                var topic = item.Key;
-                var callback = item.Value;
+				foreach (var item in callbacks)
+				{
+					var topic = item.Key;
+					var callback = item.Value;
 
-                RemoveCallback(topic, callback);
-            }
+					RemoveCallback(topic, callback);
+				}
+			}
         }
 
         public void ClearCallback(string topic)
         {
-            var key = ConvertTopic(topic);
-
-            if (m_mapMQTTCallback.ContainsKey(key))
+			lock (m_syncObjec)
             {
-                m_mapMQTTCallback.Remove(key);
-            }
+				var key = ConvertTopic(topic);
+
+				if (m_mapMQTTCallback.ContainsKey(key))
+				{
+					m_mapMQTTCallback.Remove(key);
+				}
+			}
         }
 
         #endregion

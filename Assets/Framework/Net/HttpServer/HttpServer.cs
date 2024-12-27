@@ -6,9 +6,8 @@ using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UI;
-using LitJson;
 using su;
+using System.Threading;
 
 public class HttpServer : MonoSingleton<HttpServer>
 {
@@ -165,13 +164,16 @@ public class HttpServer : MonoSingleton<HttpServer>
                 //var callback = m_mapPostJsonCallback
             }
 
+            Thread.Sleep(10000);
+
             //跨域
             resp.AddHeader("Access-Control-Allow-Origin", "*");
             Stream ss = resp.OutputStream;
-            byte[] buffer = Encoding.UTF8.GetBytes(JsonMapper.ToJson(msg));
+            byte[] buffer = Encoding.UTF8.GetBytes(JsonUtility.ToJson(msg));
             ss.Write(buffer, 0, buffer.Length);
             ss.Close();
 
+            resp.Close();
         }
 
 

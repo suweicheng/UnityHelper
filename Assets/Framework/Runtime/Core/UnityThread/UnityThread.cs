@@ -19,6 +19,14 @@ namespace su
             }
         }
 
+        protected override void OnDestroy()
+        {
+            Clear();
+
+            base.OnDestroy();
+        }
+
+
         #endregion
 
         public void RunOnUnityThread(Action action)
@@ -27,6 +35,11 @@ namespace su
             {
                 m_actions.Enqueue(action);
             }
+        }
+
+        public void Clear() 
+        {
+            m_actions.Clear();
         }
     }
 }

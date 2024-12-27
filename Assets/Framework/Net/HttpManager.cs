@@ -8,6 +8,25 @@ using su;
 
 public class HttpManager : MonoSingleton<HttpManager>
 {
+    /// <summary>
+    /// second
+    /// </summary>
+    public int Timeout = 1;
+
+    private Queue<Action> m_queue = new Queue<Action>();
+
+    #region Unity API
+
+    private void Update()
+    {
+        while (m_queue.Count > 0)
+        {
+            m_queue.Dequeue().Invoke();
+        }
+    }
+
+    #endregion
+
     public UnityWebRequest InitRequest(string url, string Method, Dictionary<string, string> headers = null)
     {
         UnityWebRequest request = new UnityWebRequest(url, Method);
@@ -19,8 +38,7 @@ public class HttpManager : MonoSingleton<HttpManager>
             }
         }
         request.downloadHandler = new DownloadHandlerBuffer();
-
-        //UnityWebRequest.Get
+        request.timeout = Timeout;
 
         return request;
     }
@@ -34,12 +52,11 @@ public class HttpManager : MonoSingleton<HttpManager>
     {
         UnityWebRequest request = InitRequest(url, "GET");
 
-
+        Get(request, completed, error);
     }
 
     public void Post(string url, Dictionary<string, string> parameter = null)
     {
-
         WWWForm form = new WWWForm();
         foreach (var item in parameter)
         {
@@ -55,18 +72,14 @@ public class HttpManager : MonoSingleton<HttpManager>
 
         request.SetRequestHeader("X-Requested-With", "XmlHttpRequest");
         request.SetRequestHeader("Content-Type", "application/json");
+        request.timeout = Timeout;
+
+        if (url.ToLower().StartsWith("https"))
+        {
+            request.certificateHandler = new CustomCertificatetHandler();
+        }
 
         StartCoroutine(SendRequest(request));
-    }
-
-    public void Put()
-    { 
-    
-    }
-
-    public void Delete()
-    { 
-        
     }
 
     private IEnumerator SendRequest(UnityWebRequest request, Action<string> completed = null, Action<string> error = null)
@@ -75,16 +88,34 @@ public class HttpManager : MonoSingleton<HttpManager>
 
         if (request.isHttpError || request.isNetworkError)
         {
-            error?.Invoke(request.error);
+            m_queue.Enqueue(()=> 
+            {
+                error?.Invoke(request.error);
+            });
         }
         else if (request.responseCode >= 200 && request.responseCode < 300)
         {
-            completed?.Invoke(request.downloadHandler.text);
+            m_queue.Enqueue(() =>
+            {
+                completed?.Invoke(request.downloadHandler.text);
+            });
         }
         else
         {
-            error?.Invoke(request.downloadHandler.text);
+            m_queue.Enqueue(() =>
+            {
+                error?.Invoke(request.downloadHandler.text);
+            });
+            
         }
     }
 
+}
+
+public class CustomCertificatetHandler : CertificateHandler
+{
+    protected override bool ValidateCertificate(byte[] certificateData)
+    {
+        return true;
+    }
 }

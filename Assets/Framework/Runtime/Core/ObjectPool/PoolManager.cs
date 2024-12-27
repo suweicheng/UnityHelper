@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace su
 {
-
     public class PoolManager : MonoSingleton<PoolManager>
     {
         public List<Pool> Pools;
@@ -82,6 +81,8 @@ namespace su
             if (Contains(name))
             {
                 m_mapPools[name]?.Clear();
+
+                m_mapPools.Remove(name);
             }
         }
 
@@ -91,6 +92,8 @@ namespace su
             {
                 item.Value?.Clear();
             }
+
+            m_mapPools.Clear();
         }
 
         public bool Contains(string name)

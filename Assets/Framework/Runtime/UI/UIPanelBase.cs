@@ -36,7 +36,7 @@ namespace su
 
         protected override void RegisterUIEvents()
         {
-
+            //UIPanelManagerBase.GetInstance().RegisterUIEvents
         }
 
         protected override void OnRelease()
